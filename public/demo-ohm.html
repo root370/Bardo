@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Demo B · OpenHistoricalMap Vintage Style</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #080808; font-family: 'JetBrains Mono', monospace; }
+  #map { width: 100vw; height: 100vh; }
+  .leaflet-control-container { display: none; }
+  .label {
+    position: fixed; top: 16px; left: 16px; z-index: 1000;
+    background: rgba(8,8,8,0.82);
+    border: 1px solid rgba(228,155,15,0.25);
+    padding: 10px 14px;
+    color: #E49B0F;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .label span { color: #4a4a4a; display: block; margin-top: 3px; font-size: 8px; }
+
+  .style-switcher {
+    position: fixed; top: 16px; right: 16px; z-index: 1000;
+    background: rgba(8,8,8,0.85);
+    border: 1px solid rgba(228,155,15,0.15);
+    padding: 10px;
+    display: flex; flex-direction: column; gap: 4px;
+    min-width: 200px;
+  }
+  .style-switcher .title { font-size: 8px; color: #4a4a4a; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 4px; }
+  .style-btn {
+    padding: 5px 10px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.06);
+    color: #4a4a4a;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+  }
+  .style-btn:hover { border-color: rgba(228,155,15,0.25); color: #8a7d62; }
+  .style-btn.active { border-color: #E49B0F; color: #E49B0F; background: rgba(228,155,15,0.05); }
+</style>
+</head>
+<body>
+<div class="label">
+  DEMO B · Vintage / Historical Style
+  <span>OpenHistoricalMap + Stamen Toner · Tibet Area</span>
+</div>
+
+<div class="style-switcher">
+  <div class="title">切换风格</div>
+  <button class="style-btn active" onclick="switchStyle('ohm')">OpenHistoricalMap · 古风历史地图</button>
+  <button class="style-btn" onclick="switchStyle('toner')">Stamen Toner · 黑白版画</button>
+  <button class="style-btn" onclick="switchStyle('toner-dark')">Stamen Toner Dark · 黑底白线</button>
+  <button class="style-btn" onclick="switchStyle('toner-bg')">Stamen Toner BG · 纯轮廓</button>
+</div>
+
+<div id="map"></div>
+
+<script>
+var tileLayers = {
+  ohm: {
+    url: 'https://tile.openhistoricalmap.org/map/{z}/{x}/{y}.png',
+    opts: { maxZoom: 20, attribution: '© OpenHistoricalMap' }
+  },
+  toner: {
+    url: 'https://tiles.stadiamaps.com/tiles/stamen_toner/{z}/{x}/{y}.png',
+    opts: { maxZoom: 20, attribution: '© Stadia Maps © Stamen Design' }
+  },
+  'toner-dark': {
+    url: 'https://tiles.stadiamaps.com/tiles/stamen_toner_dark/{z}/{x}/{y}.png',
+    opts: { maxZoom: 20, attribution: '© Stadia Maps © Stamen Design' }
+  },
+  'toner-bg': {
+    url: 'https://tiles.stadiamaps.com/tiles/stamen_toner_background/{z}/{x}/{y}.png',
+    opts: { maxZoom: 20, attribution: '© Stadia Maps © Stamen Design' }
+  }
+};
+
+var map = L.map('map', { center: [30.5, 88], zoom: 6, zoomControl: false });
+var currentLayer = L.tileLayer(tileLayers.ohm.url, tileLayers.ohm.opts).addTo(map);
+var currentKey = 'ohm';
+
+function switchStyle(key) {
+  map.removeLayer(currentLayer);
+  currentLayer = L.tileLayer(tileLayers[key].url, tileLayers[key].opts).addTo(map);
+  currentKey = key;
+  document.querySelectorAll('.style-btn').forEach(function(b, i) {
+    b.classList.toggle('active', b.onclick.toString().includes("'" + key + "'"));
+  });
+  // Fix active state
+  document.querySelectorAll('.style-btn').forEach(function(b) {
+    var match = b.getAttribute('onclick').includes("'" + key + "'");
+    b.classList.toggle('active', match);
+  });
+}
+
+// Markers
+var sites = [
+  { name: '冈仁波齐 KAILASH', latlng: [31.07, 81.31] },
+  { name: '拉萨 LHASA',       latlng: [29.65, 91.11] },
+  { name: '纳木错 NAMTSO',    latlng: [30.70, 90.56] },
+  { name: '日喀则 SHIGATSE',  latlng: [29.27, 88.88] },
+];
+sites.forEach(function(s) {
+  var icon = L.divIcon({
+    html: '<div style="width:6px;height:6px;border-radius:50%;background:#E49B0F;box-shadow:0 0 8px #E49B0F;margin:-3px 0 0 -3px"></div>',
+    className: '', iconSize: [0,0]
+  });
+  L.marker(s.latlng, { icon: icon })
+    .bindTooltip('<span style="font-family:monospace;font-size:10px;color:#E49B0F;background:#080808;border:1px solid rgba(228,155,15,0.3);padding:3px 7px;letter-spacing:0.12em">' + s.name + '</span>',
+      { permanent: false, className: 'bardo-tip', direction: 'top', opacity: 1 })
+    .addTo(map);
+});
+</script>
+</body>
+</html>

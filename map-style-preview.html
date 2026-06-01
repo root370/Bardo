@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>Bardo · Map Style Comparison</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #080808;
+    color: #D3C4A5;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: #E49B0F;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 9px;
+    color: #4a4a4a;
+    letter-spacing: 0.1em;
+    margin-bottom: 24px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .card {
+    border: 1px solid rgba(228,155,15,0.12);
+    background: #0d0d0d;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(228,155,15,0.35); }
+  .card.selected { border-color: #E49B0F; }
+  .map-container { height: 340px; width: 100%; }
+  .card-label {
+    padding: 10px 14px;
+    border-top: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-name {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: #D3C4A5;
+    text-transform: uppercase;
+  }
+  .card-desc {
+    font-size: 8px;
+    color: #4a4a4a;
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+  }
+  .card-tag {
+    font-size: 7px;
+    letter-spacing: 0.15em;
+    padding: 2px 6px;
+    border: 1px solid rgba(228,155,15,0.2);
+    color: #E49B0F;
+    text-transform: uppercase;
+  }
+  .selected-tag { background: rgba(228,155,15,0.1); }
+
+  /* Hide leaflet controls */
+  .leaflet-control-container { display: none; }
+  .leaflet-tile-pane { filter: none; } /* Don't apply Bardo's grayscale here */
+</style>
+</head>
+<body>
+  <h1>Bardo · Map Style Comparison · 地图风格对比</h1>
+  <div class="subtitle">Center: Lhasa, Tibet · 29.65°N 91.11°E · Zoom 5 — Click a map to select</div>
+
+  <div class="grid">
+
+    <!-- 1. Stamen Watercolor -->
+    <div class="card" id="card-watercolor" onclick="selectStyle('watercolor')">
+      <div id="map-watercolor" class="map-container"></div>
+      <div class="card-label">
+        <div>
+          <div class="card-name">Stamen Watercolor</div>
+          <div class="card-desc">Hand-painted raster · warm ochre land · paper texture</div>
+        </div>
+        <div class="card-tag" id="tag-watercolor">推荐</div>
+      </div>
+    </div>
+
+    <!-- 2. Stamen Terrain -->
+    <div class="card" id="card-terrain" onclick="selectStyle('terrain')">
+      <div id="map-terrain" class="map-container"></div>
+      <div class="card-label">
+        <div>
+          <div class="card-name">Stamen Terrain</div>
+          <div class="card-desc">Natural colors · hillshade · vegetation · editorial feel</div>
+        </div>
+        <div class="card-tag" id="tag-terrain">地形感</div>
+      </div>
+    </div>
+
+    <!-- 3. Stamen Toner -->
+    <div class="card" id="card-toner" onclick="selectStyle('toner')">
+      <div id="map-toner" class="map-container"></div>
+      <div class="card-label">
+        <div>
+          <div class="card-name">Stamen Toner</div>
+          <div class="card-desc">High-contrast B&W · graphic · newspaper editorial</div>
+        </div>
+        <div class="card-tag" id="tag-toner">极简黑白</div>
+      </div>
+    </div>
+
+    <!-- 4. ESRI World Shaded Relief -->
+    <div class="card" id="card-relief" onclick="selectStyle('relief')">
+      <div id="map-relief" class="map-container"></div>
+      <div class="card-label">
+        <div>
+          <div class="card-name">ESRI Shaded Relief</div>
+          <div class="card-desc">Sculptural hillshade · muted palette · atlas aesthetic</div>
+        </div>
+        <div class="card-tag" id="tag-relief">地形浮雕</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="selection-bar" style="margin-top:20px; padding:14px 16px; border:1px solid rgba(228,155,15,0.15); display:none;">
+    <span style="font-size:9px; color:#4a4a4a; letter-spacing:0.15em; text-transform:uppercase;">SELECTED · </span>
+    <span id="selection-text" style="font-size:10px; color:#E49B0F; letter-spacing:0.12em;"></span>
+    <div id="tile-url" style="font-size:8px; color:#3a3a3a; margin-top:6px; word-break:break-all;"></div>
+  </div>
+
+<script>
+const CENTER = [31, 89]; // Tibet Plateau center
+const ZOOM = 5;
+
+const STYLES = {
+  watercolor: {
+    url: 'https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.jpg',
+    options: { minZoom: 1, maxZoom: 16, attribution: '© Stadia Maps © Stamen Design' },
+    name: 'Stamen Watercolor',
+    tileUrl: 'https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.jpg'
+  },
+  terrain: {
+    url: 'https://tiles.stadiamaps.com/tiles/stamen_terrain/{z}/{x}/{y}.png',
+    options: { minZoom: 0, maxZoom: 18, attribution: '© Stadia Maps © Stamen Design' },
+    name: 'Stamen Terrain',
+    tileUrl: 'https://tiles.stadiamaps.com/tiles/stamen_terrain/{z}/{x}/{y}.png'
+  },
+  toner: {
+    url: 'https://tiles.stadiamaps.com/tiles/stamen_toner/{z}/{x}/{y}.png',
+    options: { minZoom: 0, maxZoom: 20, attribution: '© Stadia Maps © Stamen Design' },
+    name: 'Stamen Toner',
+    tileUrl: 'https://tiles.stadiamaps.com/tiles/stamen_toner/{z}/{x}/{y}.png'
+  },
+  relief: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}',
+    options: { maxZoom: 13, attribution: '© ESRI' },
+    name: 'ESRI World Shaded Relief',
+    tileUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}'
+  }
+};
+
+const maps = {};
+
+Object.keys(STYLES).forEach(function(key) {
+  var style = STYLES[key];
+  var map = L.map('map-' + key, {
+    center: CENTER,
+    zoom: ZOOM,
+    zoomControl: false,
+    attributionControl: false,
+    dragging: true,
+    scrollWheelZoom: true
+  });
+  L.tileLayer(style.url, style.options).addTo(map);
+  maps[key] = map;
+});
+
+var selected = null;
+
+function selectStyle(key) {
+  if (selected) {
+    document.getElementById('card-' + selected).classList.remove('selected');
+    document.getElementById('tag-' + selected).classList.remove('selected-tag');
+  }
+  selected = key;
+  document.getElementById('card-' + key).classList.add('selected');
+  document.getElementById('tag-' + key).classList.add('selected-tag');
+
+  var bar = document.getElementById('selection-bar');
+  bar.style.display = 'block';
+  document.getElementById('selection-text').textContent = STYLES[key].name;
+  document.getElementById('tile-url').textContent = 'Tile URL: ' + STYLES[key].tileUrl;
+}
+</script>
+</body>
+</html>

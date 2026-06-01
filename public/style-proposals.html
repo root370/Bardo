@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bardo 地图样式方案对比</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Noto Serif SC", "Noto Sans SC", serif;
+      background: #0a0a0a;
+      color: #D3C4A5;
+      padding: 40px 20px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 32px;
+      margin-bottom: 16px;
+      color: #D4AF37;
+      letter-spacing: 0.1em;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 14px;
+      color: #8B7355;
+      margin-bottom: 60px;
+      letter-spacing: 0.05em;
+    }
+
+    .proposal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 40px;
+      margin-bottom: 60px;
+    }
+
+    .proposal-card {
+      background: rgba(16, 16, 16, 0.8);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .proposal-card:hover {
+      border-color: rgba(212, 175, 55, 0.5);
+      box-shadow: 0 8px 32px rgba(212, 175, 55, 0.15);
+      transform: translateY(-4px);
+    }
+
+    .proposal-header {
+      padding: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .proposal-title {
+      font-size: 24px;
+      color: #D4AF37;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .proposal-subtitle {
+      font-size: 13px;
+      color: #8B7355;
+      letter-spacing: 0.03em;
+    }
+
+    .proposal-preview {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .proposal-details {
+      padding: 24px;
+    }
+
+    .detail-section {
+      margin-bottom: 20px;
+    }
+
+    .detail-title {
+      font-size: 12px;
+      color: #D4AF37;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .detail-content {
+      font-size: 14px;
+      color: #C0B5A0;
+      line-height: 1.8;
+    }
+
+    .tech-list {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .tech-list li {
+      padding: 6px 0;
+      padding-left: 20px;
+      position: relative;
+      font-size: 13px;
+      color: #A09580;
+    }
+
+    .tech-list li:before {
+      content: "◆";
+      position: absolute;
+      left: 0;
+      color: #8B7355;
+      font-size: 10px;
+    }
+
+    .effort-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      background: rgba(212, 175, 55, 0.1);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 12px;
+      font-size: 11px;
+      color: #D4AF37;
+      letter-spacing: 0.05em;
+      margin-top: 8px;
+    }
+
+    /* 方案 A - 国画青绿调色 */
+    .preview-a {
+      background:
+        radial-gradient(ellipse at 30% 40%, rgba(180, 140, 80, 0.3) 0%, transparent 50%),
+        linear-gradient(180deg,
+          rgba(180, 140, 80, 0.4) 0%,
+          rgba(60, 80, 70, 0.6) 30%,
+          rgba(40, 60, 55, 0.8) 60%,
+          rgba(20, 35, 30, 1) 100%
+        );
+      position: relative;
+    }
+
+    .preview-a::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(40, 60, 55, 0.3) 40px, rgba(40, 60, 55, 0.3) 42px),
+        repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(40, 60, 55, 0.3) 40px, rgba(40, 60, 55, 0.3) 42px);
+      opacity: 0.4;
+    }
+
+    .preview-a::after {
+      content: "冈仁波齐";
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 18px;
+      color: rgba(212, 175, 55, 0.9);
+      font-family: "Noto Serif SC", serif;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+      letter-spacing: 0.2em;
+    }
+
+    .mountain-a {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 120px solid transparent;
+      border-right: 120px solid transparent;
+      border-bottom: 180px solid rgba(40, 60, 55, 0.9);
+      filter: drop-shadow(0 -4px 20px rgba(40, 60, 55, 0.6));
+    }
+
+    /* 方案 B - 诗文浮层 */
+    .preview-b {
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(20, 20, 25, 0.8) 0%, rgba(8, 8, 10, 1) 70%),
+        linear-gradient(180deg, rgba(15, 15, 18, 1) 0%, rgba(8, 8, 10, 1) 100%);
+      position: relative;
+    }
+
+    .preview-b::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(255, 255, 255, 0.02) 50px, rgba(255, 255, 255, 0.02) 51px),
+        repeating-linear-gradient(0deg, transparent, transparent 50px, rgba(255, 255, 255, 0.02) 50px, rgba(255, 255, 255, 0.02) 51px);
+    }
+
+    .floating-text {
+      position: absolute;
+      font-family: "Noto Serif SC", serif;
+      color: rgba(139, 115, 85, 0.4);
+      font-size: 14px;
+      letter-spacing: 0.15em;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .floating-text:nth-child(1) { top: 15%; left: 20%; animation-delay: 0s; }
+    .floating-text:nth-child(2) { top: 35%; right: 15%; animation-delay: 1s; font-size: 12px; }
+    .floating-text:nth-child(3) { bottom: 25%; left: 15%; animation-delay: 2s; }
+    .floating-text:nth-child(4) { top: 60%; right: 25%; animation-delay: 1.5s; font-size: 11px; }
+
+    .center-text-b {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+      color: rgba(212, 175, 55, 0.15);
+      font-family: "Noto Serif SC", serif;
+      letter-spacing: 0.3em;
+      text-shadow: 0 4px 16px rgba(212, 175, 55, 0.3);
+      font-weight: 600;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); opacity: 0.4; }
+      50% { transform: translateY(-10px); opacity: 0.7; }
+    }
+
+    /* 方案 C - 纸本质感 + 大视角 */
+    .preview-c {
+      background:
+        radial-gradient(ellipse at 40% 30%, rgba(200, 160, 100, 0.25) 0%, transparent 40%),
+        linear-gradient(165deg,
+          rgba(180, 140, 80, 0.35) 0%,
+          rgba(100, 120, 100, 0.5) 25%,
+          rgba(50, 70, 65, 0.7) 50%,
+          rgba(30, 45, 40, 0.9) 75%,
+          rgba(15, 25, 22, 1) 100%
+        );
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview-c::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 128px;
+      opacity: 0.15;
+      mix-blend-mode: overlay;
+    }
+
+    .mountain-range-c {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60%;
+      background:
+        linear-gradient(to bottom, transparent 0%, rgba(30, 45, 40, 0.3) 20%, rgba(30, 45, 40, 0.9) 100%);
+      clip-path: polygon(
+        0% 100%,
+        0% 70%,
+        10% 65%,
+        15% 55%,
+        20% 60%,
+        30% 45%,
+        40% 50%,
+        50% 35%,
+        60% 40%,
+        70% 30%,
+        80% 45%,
+        90% 50%,
+        100% 55%,
+        100% 100%
+      );
+      filter: drop-shadow(0 -8px 24px rgba(50, 70, 65, 0.6));
+    }
+
+    .text-overlay-c {
+      position: absolute;
+      top: 20%;
+      right: 10%;
+      font-family: "Noto Serif SC", serif;
+      font-size: 16px;
+      color: rgba(139, 115, 85, 0.6);
+      letter-spacing: 0.2em;
+      line-height: 2;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    }
+
+    .lotus-marker-c {
+      position: absolute;
+      bottom: 45%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 32px;
+      height: 32px;
+      filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.6));
+    }
+
+    .comparison-table {
+      background: rgba(16, 16, 16, 0.6);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      border-radius: 8px;
+      padding: 32px;
+      margin-top: 40px;
+    }
+
+    .comparison-table h2 {
+      font-size: 20px;
+      color: #D4AF37;
+      margin-bottom: 24px;
+      text-align: center;
+      letter-spacing: 0.1em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 16px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    th {
+      font-size: 13px;
+      color: #D4AF37;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+
+    td {
+      font-size: 14px;
+      color: #A09580;
+    }
+
+    .check { color: #4A9B6F; }
+    .cross { color: #8B4545; }
+
+    @media (max-width: 768px) {
+      .proposal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>渡界 · 地图样式优化方案</h1>
+    <p class="subtitle">参考「诗词山河」国画风格 · 三种实现路径</p>
+
+    <div class="proposal-grid">
+      <!-- 方案 A -->
+      <div class="proposal-card">
+        <div class="proposal-header">
+          <div class="proposal-title">方案 A · 国画青绿调色</div>
+          <div class="proposal-subtitle">改动最小 · 效果最直接</div>
+        </div>
+        <div class="proposal-preview preview-a">
+          <div class="mountain-a"></div>
+        </div>
+        <div class="proposal-details">
+          <div class="detail-section">
+            <div class="detail-title">核心改动</div>
+            <div class="detail-content">
+              仅调整 MapLibre 的 paint 属性，将深灰色调转为国画青绿/琥珀色。天空呈暖琥珀沙漠色，山脉呈深青绿墨色。
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-title">技术要点</div>
+            <ul class="tech-list">
+              <li>raster-hue-rotate: 0 → 160°（灰转青绿）</li>
+              <li>raster-saturation: -0.65 → +0.55</li>
+              <li>raster-brightness-max: 0.30 → 0.50</li>
+              <li>背景色改为 oklch(55% 0.08 200)</li>
+              <li>Fog 颜色改为暖琥珀 rgba(180, 140, 80, 0.8)</li>
+            </ul>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-title">实施难度</div>
+            <span class="effort-badge">10 分钟 · 仅修改 LiminalMap.tsx</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 方案 B -->
+      <div class="proposal-card">
+        <div class="proposal-header">
+          <div class="proposal-title">方案 B · 诗文浮层</div>
+          <div class="proposal-subtitle">在现有基础上叠加文字意境</div>
+        </div>
+        <div class="proposal-preview preview-b">
+          <div class="floating-text">གངས་རིན་པོ་ཆེ</div>
+          <div class="floating-text">世界之脐</div>
+          <div class="floating-text">སྐྱབས་གནས</div>
+          <div class="floating-text">朝圣之路</div>
+          <div class="center-text-b">冈仁波齐</div>
+        </div>
+        <div class="proposal-details">
+          <div class="detail-section">
+            <div class="detail-title">核心改动</div>
+            <div class="detail-content">
+              不改地图底色，在地形上添加随坐标漂浮的藏文/汉文经文。点击圣地时在地图上展开大字题词，文字随地形投影。
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-title">技术要点</div>
+            <ul class="tech-list">
+              <li>用 MapLibre Symbol Layer 添加文字标注</li>
+              <li>扩展 SiteRevealCard 为地图内 overlay 版本</li>
+              <li>字体使用 --font-tibetan / --font-serif</li>
+              <li>文字带纸本质感和投影效果</li>
+              <li>保持现有地图色调不变</li>
+            </ul>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-title">实施难度</div>
+            <span class="effort-badge">30 分钟 · 新增文字层逻辑</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 方案 C -->
+      <div class="proposal-card">
+        <div class="proposal-header">
+          <div class="proposal-title">方案 C · 纸本质感 + 大视角</div>
+          <div class="proposal-subtitle">最接近「诗词山河」整体气质</div>
+        </div>
+        <div class="proposal-preview preview-c">
+          <div class="mountain-range-c"></div>
+          <div class="text-overlay-c">
+            གངས་རིན་པོ་ཆེ<br>
+            冈仁波齐
+          </div>
+          <svg class="lotus-marker-c" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="16" cy="16" r="14" fill="rgba(212, 175, 55, 0.2)" stroke="#D4AF37" stroke-width="1"/>
+            <circle cx="16" cy="16" r="3" fill="#D4AF37"/>
+          </svg>
+        </div>
+        <div class="proposal-details">
+          <div class="detail-section">
+            <div class="detail-title">核心改动</div>
+            <div class="detail-content">
+              综合方案：调色 + 纸质背景 + 大 pitch 默认视角 + 浮文。完整的国画风格体验。
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-title">技术要点</div>
+            <ul class="tech-list">
+              <li>底图色调：深灰冷色 → 青绿/琥珀暖色</li>
+              <li>初始 pitch: 5° → 45°（倾斜鸟瞰）</li>
+              <li>初始 zoom: 6 → 5.5（看到整个高原）</li>
+              <li>terrain exaggeration: 0.1 → 0.5（基态山形）</li>
+              <li>背景纹理：宣纸噪点 CSS grain</li>
+              <li>字体标注：地图上直接渲染毛笔字 symbol</li>
+            </ul>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-title">实施难度</div>
+            <span class="effort-badge">45 分钟 · 综合改动最大</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="comparison-table">
+      <h2>方案对比矩阵</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>方案 A</th>
+            <th>方案 B</th>
+            <th>方案 C</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>视觉冲击力</strong></td>
+            <td>⭐⭐⭐</td>
+            <td>⭐⭐⭐⭐</td>
+            <td>⭐⭐⭐⭐⭐</td>
+          </tr>
+          <tr>
+            <td><strong>文化辨识度</strong></td>
+            <td>⭐⭐⭐</td>
+            <td>⭐⭐⭐⭐⭐</td>
+            <td>⭐⭐⭐⭐⭐</td>
+          </tr>
+          <tr>
+            <td><strong>实施速度</strong></td>
+            <td class="check">✓ 最快（10分钟）</td>
+            <td>⚡ 中等（30分钟）</td>
+            <td class="cross">✗ 较慢（45分钟）</td>
+          </tr>
+          <tr>
+            <td><strong>代码改动量</strong></td>
+            <td class="check">✓ 最小（仅 paint 属性）</td>
+            <td>⚡ 中等（新增文字层）</td>
+            <td class="cross">✗ 较大（综合改动）</td>
+          </tr>
+          <tr>
+            <td><strong>性能影响</strong></td>
+            <td class="check">✓ 无影响</td>
+            <td>⚡ 轻微（Symbol Layer）</td>
+            <td>⚡ 轻微（纹理 + 视角）</td>
+          </tr>
+          <tr>
+            <td><strong>可逆性</strong></td>
+            <td class="check">✓ 完全可逆</td>
+            <td class="check">✓ 完全可逆</td>
+            <td>⚡ 需要回退多处</td>
+          </tr>
+          <tr>
+            <td><strong>适用场景</strong></td>
+            <td>快速验证色调方向</td>
+            <td>强化文化叙事感</td>
+            <td>文化宣传 / 展示用途</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top: 60px; padding: 32px; background: rgba(212, 175, 55, 0.05); border: 1px solid rgba(212, 175, 55, 0.2); border-radius: 8px;">
+      <h3 style="color: #D4AF37; margin-bottom: 16px; font-size: 18px;">💡 建议实施路径</h3>
+      <p style="color: #C0B5A0; line-height: 1.8; margin-bottom: 12px;">
+        <strong style="color: #D4AF37;">渐进式优化：</strong>先实施<strong>方案 A</strong>（10分钟）验证色调效果，如果满意再叠加<strong>方案 B</strong>的文字层（+30分钟），最后根据需要调整为<strong>方案 C</strong>的大视角（+15分钟）。
+      </p>
+      <p style="color: #C0B5A0; line-height: 1.8;">
+        <strong style="color: #D4AF37;">一步到位：</strong>如果目标是文化宣传和视觉冲击，直接实施<strong>方案 C</strong>，45分钟内完成完整的国画风格转换。
+      </p>
+    </div>
+  </div>
+</body>
+</html>

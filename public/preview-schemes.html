@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>渡界 · 方案预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0a0a;
+    font-family: "PingFang SC", "Noto Serif SC", serif;
+    color: #fff;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+  .title-bar {
+    text-align: center;
+    letter-spacing: 0.3em;
+    font-size: 11px;
+    color: rgba(212,175,55,0.7);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .scheme-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .scheme-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: rgba(212,175,55,0.8);
+    text-transform: uppercase;
+  }
+  .frame {
+    width: 100%;
+    height: 420px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(212,175,55,0.15);
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .frame-ui {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* ── SHARED HEADER BAR ── */
+  .hdr {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    font-size: 10px;
+    z-index: 10;
+  }
+  .hdr-logo { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; }
+  .hdr-nav { display: flex; gap: 0; }
+  .hdr-btn {
+    padding: 4px 12px;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    border-right: 1px solid rgba(255,255,255,0.04);
+  }
+
+  /* ── SCHEME DESCRIPTIONS ── */
+  .desc {
+    font-size: 10px;
+    color: rgba(255,255,255,0.4);
+    line-height: 1.7;
+    letter-spacing: 0.04em;
+    padding: 10px 0 0;
+    max-width: 680px;
+  }
+  .desc strong { color: rgba(212,175,55,0.9); }
+</style>
+</head>
+<body>
+
+<div class="title-bar">渡界 · 三方案效果预览 · 选择你的风格方向</div>
+
+<!-- ══════════════════════════════════════════
+     SCHEME A — 国画青绿调色
+══════════════════════════════════════════ -->
+<div class="scheme-row">
+  <div class="scheme-label">方案 A — 国画青绿 · 暖琥珀天空</div>
+  <div class="frame" id="frameA">
+    <canvas id="canvasA"></canvas>
+    <div class="frame-ui" id="uiA"></div>
+  </div>
+  <div class="desc">
+    <strong>核心变化：</strong>仅调整 MapLibre paint 属性，不换瓦片源。灰度地形被重新映射为青绿山脉 + 琥珀沙漠基底，天空/远景变为暖金色。
+    地形浮雕感更强，高原湖泊呈现深蓝玉色。接近「诗词山河」的底图色调，改动量最小，10分钟可出效果。<br>
+    <strong>改动量：</strong>仅修改 hue-rotate / saturation / brightness 三个值 + fog 颜色
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCHEME B — 诗文浮层
+══════════════════════════════════════════ -->
+<div class="scheme-row">
+  <div class="scheme-label">方案 B — 诗文浮层 · 经文漂浮于地形</div>
+  <div class="frame" id="frameB">
+    <canvas id="canvasB"></canvas>
+    <div class="frame-ui" id="uiB"></div>
+  </div>
+  <div class="desc">
+    <strong>核心变化：</strong>保留现有深色底图，在地形上叠加漂浮的藏文咒语 / 汉字经文碎片（按坐标定位）。
+    点击圣地时，地图上展开大字题词（如「 གངས་རིན་པོ་ཆེ 」），文字随地形透视。视觉上形成「文字即景观」的层叠感。<br>
+    <strong>改动量：</strong>新增 MapLibre Symbol Layer + 扩展点击 reveal 效果，底图不变
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCHEME C — 纸本大观全景
+══════════════════════════════════════════ -->
+<div class="scheme-row">
+  <div class="scheme-label">方案 C — 纸本大观 · 国画 + 大仰角 + 经文三合一</div>
+  <div class="frame" id="frameC">
+    <canvas id="canvasC"></canvas>
+    <div class="frame-ui" id="uiC"></div>
+  </div>
+  <div class="desc">
+    <strong>核心变化：</strong>方案 A + 方案 B 的完整融合，同时提高默认 pitch 到 45°（基态就是仰视高原），
+    地形夸张系数基态提升到 0.5（平时就能看到山形），加入宣纸颗粒感背景纹理。
+    整体气质最接近「诗词山河」，是三方案中视觉冲击最强的版本。<br>
+    <strong>改动量：</strong>全面改造，初始视角 + 调色 + 文字层同步修改
+  </div>
+</div>
+
+<script>
+/* ─────────────────────────────────────────
+   TERRAIN PAINTER UTILITY
+   Draws a procedural relief map on canvas
+───────────────────────────────────────── */
+
+function resizeCanvas(canvas, frame) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = frame.clientWidth;
+  const h = frame.clientHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  return { w, h, dpr, ctx: canvas.getContext('2d') };
+}
+
+/* Simplex-like noise via sin hash */
+function noise(x, y) {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+function smoothNoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = noise(ix, iy), b = noise(ix+1, iy);
+  const c = noise(ix, iy+1), d = noise(ix+1, iy+1);
+  return a + (b-a)*ux + (c-a)*uy + (d-a+a-b-c+b+c-d)*ux*uy; // bilinear
+}
+function fbm(x, y, oct) {
+  let v = 0, a = 0.5, f = 1;
+  for (let i = 0; i < oct; i++) {
+    v += a * smoothNoise(x * f, y * f);
+    a *= 0.5; f *= 2.0;
+  }
+  return v;
+}
+
+/* Build heightmap */
+function buildHeightmap(w, h) {
+  const map = new Float32Array(w * h);
+  const scaleX = 3.5, scaleY = 2.8, offsetX = 12, offsetY = 7;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const nx = x / w * scaleX + offsetX;
+      const ny = y / h * scaleY + offsetY;
+      /* Tibet plateau = raised floor */
+      const plateau = Math.max(0, 0.55 - y / h * 0.3);
+      const detail = fbm(nx, ny, 6);
+      const ridge = fbm(nx * 0.8, ny * 0.6 + 2, 4) * 0.6;
+      map[y * w + x] = Math.min(1, plateau * 0.45 + detail * 0.45 + ridge * 0.25);
+    }
+  }
+  return map;
+}
+
+/* Shade pixel based on height & slope for hillshade */
+function hillshade(map, w, h, x, y) {
+  const idx = y * w + x;
+  const dx = x < w-1 ? map[idx+1] - map[idx] : map[idx] - map[idx-1];
+  const dy = y < h-1 ? map[(y+1)*w+x] - map[idx] : map[idx] - map[(y-1)*w+x];
+  const lx = -0.7, ly = -0.7, lz = 0.4; // light dir NW
+  const len = Math.sqrt(lx*lx + ly*ly + lz*lz);
+  const nl = -(dx * lx + dy * ly + lz) / (Math.sqrt(dx*dx + dy*dy + 1) * len);
+  return Math.max(0, Math.min(1, nl));
+}
+
+/* ───────────────────────────────────────────
+   RENDER SCHEME A — 国画青绿
+─────────────────────────────────────────── */
+function renderA(canvas, frame) {
+  const { w, h, dpr, ctx } = resizeCanvas(canvas, frame);
+  ctx.scale(dpr, dpr);
+  const hmap = buildHeightmap(w, h);
+
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const ht = hmap[y * w + x];
+      const hs = hillshade(hmap, w, h, x, y);
+      const i = (y * w + x) * 4;
+
+      /* Sky gradient at top */
+      const skyT = Math.max(0, 1 - y / (h * 0.30));
+
+      /* Color bands:
+         sky: warm amber #c8a060 → terrain
+         plateau: warm khaki
+         mountains: jade green + deep shadow
+      */
+      let r, g, b;
+      if (skyT > 0.01) {
+        // amber sky
+        r = Math.round(200 + skyT * 30);
+        g = Math.round(155 + skyT * 20);
+        b = Math.round(80  - skyT * 30);
+      } else {
+        // terrain — jade green for high, warm ochre for low
+        const jade  = [38, 82, 74];    // deep jade
+        const ochre = [130, 100, 60];  // warm ochre low land
+        const shadow= [12, 28, 22];    // deep shadow
+        const tAmt = Math.min(1, ht * 1.4);
+        const baseR = jade[0] * tAmt + ochre[0] * (1-tAmt);
+        const baseG = jade[1] * tAmt + ochre[1] * (1-tAmt);
+        const baseB = jade[2] * tAmt + ochre[2] * (1-tAmt);
+        r = Math.round(baseR * hs + shadow[0] * (1-hs) * 0.9);
+        g = Math.round(baseG * hs + shadow[1] * (1-hs) * 0.9);
+        b = Math.round(baseB * hs + shadow[2] * (1-hs) * 0.9);
+      }
+
+      d[i]   = Math.min(255, r);
+      d[i+1] = Math.min(255, g);
+      d[i+2] = Math.min(255, b);
+      d[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  /* Header bar */
+  ctx.fillStyle = 'rgba(160,120,50,0.88)';
+  ctx.fillRect(0, 0, w, 42);
+  ctx.strokeStyle = 'rgba(212,175,55,0.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, 42); ctx.lineTo(w, 42); ctx.stroke();
+
+  ctx.font = '700 13px "PingFang SC", serif';
+  ctx.fillStyle = '#D4AF37';
+  ctx.fillText('བར་དོ།', 20, 27);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = '700 13px serif';
+  ctx.fillText('渡界', 60, 27);
+
+  const sites = ['阿尼玛卿山','冈仁波齐','拉卜楞寺','色达','拉萨','梅里雪山','纳木错'];
+  ctx.font = '9px serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  sites.forEach((s, i) => ctx.fillText(s, 780 + i * 90, 27));
+
+  /* Site label popup */
+  ctx.fillStyle = 'rgba(140,100,40,0.92)';
+  ctx.strokeStyle = 'rgba(212,175,55,0.5)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, 60, 180, 160, 58, 2);
+  ctx.font = '9px serif';
+  ctx.fillStyle = 'rgba(212,175,55,0.8)';
+  ctx.fillText('གངས་རིན་པོ་ཆེ།', 75, 200);
+  ctx.font = '700 16px serif';
+  ctx.fillStyle = '#fff';
+  ctx.fillText('冈仁波齐', 75, 224);
+
+  /* Marker */
+  drawLotus(ctx, 200, 272, true);
+
+  /* Lake tint */
+  ctx.fillStyle = 'rgba(40,80,120,0.38)';
+  ctx.beginPath(); ctx.ellipse(520,195, 55,22, 0.2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(420,210, 38,14, -0.1, 0, Math.PI*2); ctx.fill();
+
+  /* Vignette */
+  const vig = ctx.createRadialGradient(w/2, h/2, h*0.28, w/2, h/2, h*0.85);
+  vig.addColorStop(0, 'transparent');
+  vig.addColorStop(0.6, 'rgba(0,0,0,0.25)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.7)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
+}
+
+/* ───────────────────────────────────────────
+   RENDER SCHEME B — 诗文浮层
+─────────────────────────────────────────── */
+function renderB(canvas, frame) {
+  const { w, h, dpr, ctx } = resizeCanvas(canvas, frame);
+  ctx.scale(dpr, dpr);
+  const hmap = buildHeightmap(w, h);
+
+  /* Same dark terrain as current project */
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const ht = hmap[y * w + x];
+      const hs = hillshade(hmap, w, h, x, y);
+      const i = (y * w + x) * 4;
+      const base = [42, 40, 38];
+      const high = [75, 72, 68];
+      const shad = [8, 8, 10];
+      const t = Math.min(1, ht * 1.3);
+      const r = base[0]*t + shad[0]*(1-t);
+      const g = base[1]*t + shad[1]*(1-t);
+      const b = base[2]*t + shad[2]*(1-t);
+      d[i]   = Math.round(r * hs + shad[0] * (1-hs));
+      d[i+1] = Math.round(g * hs + shad[1] * (1-hs));
+      d[i+2] = Math.round(b * hs + shad[2] * (1-hs));
+      d[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  /* Floating text fragments — scattered across terrain */
+  const frags = [
+    { x:130, y:130, text:'ཨོཾ་མ་ཎི་པདྨེ་ཧཱུྃ', size:11, opacity:0.38 },
+    { x:320, y:190, text:'嗡嘛呢叭咪吽', size:10, opacity:0.32 },
+    { x:500, y:150, text:'གངས་ཅན་མཛོད།', size:12, opacity:0.35 },
+    { x:650, y:240, text:'མི་ཤིགས་རྡོ་རྗེ།', size:9,  opacity:0.28 },
+    { x:220, y:310, text:'须弥山 · 四大洲', size:11, opacity:0.30 },
+    { x:750, y:190, text:'བར་མ་དོ་བའི་མིང།', size:10, opacity:0.33 },
+    { x:420, y:340, text:'轮回之轴', size:13, opacity:0.25 },
+    { x:570, y:110, text:'天地之脐', size:10, opacity:0.22 },
+    { x:840, y:290, text:'ཀཻ་ལཱ་ས།', size:14, opacity:0.40 },
+    { x:680, y:360, text:'达摩·无生·妙有', size:9, opacity:0.20 },
+    { x:170, y:240, text:'བྱང་ཆུབ།', size:10, opacity:0.30 },
+    { x:900, y:160, text:'永恒轮转', size:11, opacity:0.25 },
+  ];
+
+  ctx.textBaseline = 'middle';
+  frags.forEach(f => {
+    ctx.save();
+    ctx.font = `${f.size}px "PingFang SC", serif`;
+    ctx.fillStyle = `rgba(212,175,55,${f.opacity})`;
+    ctx.shadowColor = 'rgba(212,175,55,0.3)';
+    ctx.shadowBlur = 6;
+    ctx.fillText(f.text, f.x, f.y);
+    ctx.restore();
+  });
+
+  /* Header bar — dark */
+  ctx.fillStyle = 'rgba(14,13,12,0.94)';
+  ctx.fillRect(0, 0, w, 42);
+  ctx.strokeStyle = 'rgba(212,175,55,0.15)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0,42); ctx.lineTo(w,42); ctx.stroke();
+
+  ctx.font = '700 13px serif';
+  ctx.fillStyle = '#D4AF37';
+  ctx.fillText('བར་དོ།', 20, 27);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillText('渡界', 60, 27);
+
+  /* Active site — large calligraphic overlay centered */
+  ctx.save();
+  // Dim background at center
+  const cg = ctx.createRadialGradient(w/2,h/2, 20, w/2,h/2, 200);
+  cg.addColorStop(0, 'rgba(0,0,0,0.72)');
+  cg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = cg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Horizontal hairlines
+  ctx.strokeStyle = 'rgba(212,175,55,0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, h/2 - 80); ctx.lineTo(w, h/2 - 80); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, h/2 + 65); ctx.lineTo(w, h/2 + 65); ctx.stroke();
+
+  // Tibetan small
+  ctx.font = '14px serif';
+  ctx.fillStyle = 'rgba(212,175,55,0.65)';
+  ctx.textAlign = 'center';
+  ctx.fillText('གངས་རིན་པོ་ཆེ།', w/2, h/2 - 50);
+
+  // Chinese large
+  ctx.font = '700 56px serif';
+  ctx.fillStyle = '#fff';
+  ctx.shadowColor = 'rgba(212,175,55,0.4)';
+  ctx.shadowBlur = 40;
+  ctx.fillText('冈仁波齐', w/2, h/2 + 10);
+
+  // English small
+  ctx.font = '9px monospace';
+  ctx.fillStyle = 'rgba(212,175,55,0.5)';
+  ctx.shadowBlur = 0;
+  ctx.letterSpacing = '0.25em';
+  ctx.fillText('MOUNT KAILASH · 6,638M', w/2, h/2 + 52);
+
+  ctx.restore();
+
+  /* Lotus marker */
+  drawLotus(ctx, w/2 - 8, h/2 - 98, true);
+
+  /* Vignette */
+  const vig = ctx.createRadialGradient(w/2,h/2, h*0.25, w/2,h/2, h*0.9);
+  vig.addColorStop(0, 'transparent');
+  vig.addColorStop(1, 'rgba(0,0,0,0.75)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0,0,w,h);
+}
+
+/* ───────────────────────────────────────────
+   RENDER SCHEME C — 纸本大观
+─────────────────────────────────────────── */
+function renderC(canvas, frame) {
+  const { w, h, dpr, ctx } = resizeCanvas(canvas, frame);
+  ctx.scale(dpr, dpr);
+
+  /* Perspective-shifted heightmap — simulate 45° pitch */
+  /* We squish the y axis to simulate looking forward at an angle */
+  const hmW = w, hmH = Math.round(h * 1.8);
+  const hmap = buildHeightmap(hmW, hmH);
+
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+
+  for (let y = 0; y < h; y++) {
+    /* Map screen y to heightmap y with perspective squish */
+    const tY = Math.pow(y / h, 0.6) * hmH;
+    const hmY = Math.min(hmH - 2, Math.round(tY));
+    for (let x = 0; x < w; x++) {
+      const ht = hmap[hmY * hmW + x];
+      const hs = hillshade(hmap, hmW, hmH, x, hmY);
+      const i = (y * w + x) * 4;
+
+      /* Sky at top: warm amber */
+      const skyT = Math.max(0, 1 - y / (h * 0.25));
+
+      let r, g, b;
+      if (skyT > 0.02) {
+        r = Math.round(195 + skyT * 40);
+        g = Math.round(155 + skyT * 25);
+        b = Math.round(75 - skyT * 30);
+      } else {
+        /* Terrain: jade + shadow, deeper saturation than A */
+        const jade   = [30, 75, 68];
+        const plain  = [110, 90, 55];
+        const shadow = [8, 20, 18];
+        const t = Math.min(1, ht * 1.5);
+        const rB = jade[0]*t + plain[0]*(1-t);
+        const gB = jade[1]*t + plain[1]*(1-t);
+        const bB = jade[2]*t + plain[2]*(1-t);
+        r = Math.round(rB * (hs*0.85 + 0.15) + shadow[0]*(1-hs)*0.95);
+        g = Math.round(gB * (hs*0.85 + 0.15) + shadow[1]*(1-hs)*0.95);
+        b = Math.round(bB * (hs*0.85 + 0.15) + shadow[2]*(1-hs)*0.95);
+      }
+      d[i]   = Math.min(255, r);
+      d[i+1] = Math.min(255, g);
+      d[i+2] = Math.min(255, b);
+      d[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  /* Paper grain texture */
+  ctx.globalAlpha = 0.035;
+  for (let i = 0; i < 6000; i++) {
+    const px = Math.random() * w, py = Math.random() * h;
+    const v = Math.random() * 255;
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(px, py, 1, 1);
+  }
+  ctx.globalAlpha = 1;
+
+  /* Floating calligraphic text */
+  const texts = [
+    { x:80,  y:160, t:'须弥', sz:22, o:0.28 },
+    { x:180, y:220, t:'གངས་ཅན།', sz:15, o:0.35 },
+    { x:340, y:175, t:'虚空藏', sz:18, o:0.25 },
+    { x:520, y:140, t:'མཁའ་འགྲོ།', sz:13, o:0.30 },
+    { x:660, y:200, t:'大日如来', sz:17, o:0.22 },
+    { x:820, y:165, t:'因陀罗网', sz:14, o:0.20 },
+    { x:250, y:300, t:'ཀཻ་ལཱ་ས།', sz:20, o:0.42 },
+    { x:600, y:310, t:'普陀之顶', sz:16, o:0.25 },
+    { x:420, y:260, t:'བར་དོ།', sz:14, o:0.38 },
+    { x:750, y:280, t:'世界中轴', sz:12, o:0.22 },
+  ];
+  ctx.textBaseline = 'middle';
+  texts.forEach(f => {
+    ctx.save();
+    ctx.font = `${f.sz}px "PingFang SC", serif`;
+    ctx.fillStyle = `rgba(255,240,180,${f.o})`;
+    ctx.shadowColor = 'rgba(200,160,60,0.4)';
+    ctx.shadowBlur = 8;
+    ctx.fillText(f.t, f.x, f.y);
+    ctx.restore();
+  });
+
+  /* Lake tint */
+  ctx.fillStyle = 'rgba(20,55,90,0.45)';
+  ctx.beginPath(); ctx.ellipse(530,190, 65,25, 0.15, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = 'rgba(25,60,95,0.38)';
+  ctx.beginPath(); ctx.ellipse(420,215, 42,16, -0.1, 0, Math.PI*2); ctx.fill();
+
+  /* Header bar — warm tinted */
+  ctx.fillStyle = 'rgba(80,55,20,0.92)';
+  ctx.fillRect(0, 0, w, 42);
+  ctx.strokeStyle = 'rgba(212,175,55,0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0,42); ctx.lineTo(w,42); ctx.stroke();
+
+  ctx.font = '700 13px serif';
+  ctx.fillStyle = '#D4AF37';
+  ctx.fillText('བར་དོ།', 20, 27);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fillText('渡界', 62, 27);
+
+  const sites2 = ['阿尼玛卿山','冈仁波齐','拉卜楞寺','色达','拉萨','梅里雪山','纳木错'];
+  ctx.font = '9px serif';
+  ctx.fillStyle = 'rgba(255,235,180,0.55)';
+  sites2.forEach((s, i) => ctx.fillText(s, 780 + i * 90, 27));
+
+  /* Site label */
+  ctx.fillStyle = 'rgba(80,55,20,0.90)';
+  ctx.strokeStyle = 'rgba(212,175,55,0.5)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, 60, 200, 165, 58, 2);
+  ctx.font = '9px serif';
+  ctx.fillStyle = 'rgba(212,175,55,0.85)';
+  ctx.fillText('གངས་རིན་པོ་ཆེ།', 75, 218);
+  ctx.font = '700 16px serif';
+  ctx.fillStyle = '#fff';
+  ctx.fillText('冈仁波齐', 75, 242);
+
+  drawLotus(ctx, 200, 290, true);
+
+  /* Vignette — warmer */
+  const vig = ctx.createRadialGradient(w/2, h/2, h*0.28, w/2, h/2, h*0.95);
+  vig.addColorStop(0, 'transparent');
+  vig.addColorStop(0.55, 'rgba(0,0,0,0.20)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.82)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0,0,w,h);
+}
+
+/* ─ Helpers ─ */
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y); ctx.arcTo(x+w, y, x+w, y+r, r);
+  ctx.lineTo(x+w, y+h-r); ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+  ctx.lineTo(x+r, y+h); ctx.arcTo(x, y+h, x, y+h-r, r);
+  ctx.lineTo(x, y+r); ctx.arcTo(x, y, x+r, y, r);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+}
+
+function drawLotus(ctx, cx, cy, active) {
+  const color = active ? '#D4AF37' : '#8B7355';
+  const r = active ? 12 : 9;
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = active ? 14 : 6;
+  for (let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4;
+    const px = cx + Math.cos(angle) * r;
+    const py = cy + Math.sin(angle) * r;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.quadraticCurveTo(cx + Math.cos(angle - 0.5)*r*0.6, cy + Math.sin(angle-0.5)*r*0.6, px, py);
+    ctx.quadraticCurveTo(cx + Math.cos(angle + 0.5)*r*0.6, cy + Math.sin(angle+0.5)*r*0.6, cx, cy);
+    ctx.fillStyle = color + '33';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.8;
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.2, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+/* ─ Init ─ */
+window.addEventListener('load', () => {
+  renderA(document.getElementById('canvasA'), document.getElementById('frameA'));
+  renderB(document.getElementById('canvasB'), document.getElementById('frameB'));
+  renderC(document.getElementById('canvasC'), document.getElementById('frameC'));
+});
+</script>
+</body>
+</html>

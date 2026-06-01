@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>Bardo · Map Color Tuning</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #080808;
+    color: #D3C4A5;
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── Left: Map ─────────────────────────────── */
+  #map-area {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+  }
+  #map { width: 100%; height: 100%; }
+
+  /* Bardo site markers (simulated) */
+  .demo-marker {
+    position: absolute;
+    z-index: 1000;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .demo-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #E49B0F;
+    box-shadow: 0 0 8px #E49B0F99;
+  }
+  .demo-label {
+    font-size: 7px;
+    letter-spacing: 0.1em;
+    color: #E49B0F;
+    text-shadow: 0 1px 3px #000;
+    white-space: nowrap;
+  }
+
+  /* Leaflet controls hide */
+  .leaflet-control-container { display: none; }
+
+  /* ── Right: Controls panel ─────────────────── */
+  #controls {
+    width: 280px;
+    flex-shrink: 0;
+    background: #0a0a0b;
+    border-left: 1px solid rgba(228,155,15,0.12);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ctrl-header {
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .ctrl-header h1 {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: #E49B0F;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .ctrl-header p {
+    font-size: 7px;
+    color: #3a3a3a;
+    letter-spacing: 0.08em;
+    line-height: 1.6;
+  }
+
+  .ctrl-section {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .ctrl-section-title {
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    color: #4a4a4a;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .ctrl-row:last-child { margin-bottom: 0; }
+  .ctrl-label {
+    font-size: 8px;
+    color: #8a7d62;
+    letter-spacing: 0.08em;
+    width: 72px;
+    flex-shrink: 0;
+  }
+  .ctrl-row input[type=range] {
+    flex: 1;
+    accent-color: #E49B0F;
+    height: 2px;
+  }
+  .ctrl-val {
+    font-size: 8px;
+    color: #E49B0F;
+    width: 32px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Blend mode select */
+  .ctrl-row select {
+    flex: 1;
+    background: #111;
+    border: 1px solid rgba(228,155,15,0.15);
+    color: #D3C4A5;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    padding: 3px 6px;
+    outline: none;
+  }
+
+  /* Preset buttons */
+  .presets {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .preset-title {
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    color: #4a4a4a;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .preset-btn {
+    padding: 6px 10px;
+    background: transparent;
+    border: 1px solid rgba(228,155,15,0.12);
+    color: #8a7d62;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+  }
+  .preset-btn:hover {
+    border-color: rgba(228,155,15,0.3);
+    color: #D3C4A5;
+    background: rgba(228,155,15,0.04);
+  }
+  .preset-btn.active {
+    border-color: #E49B0F;
+    color: #E49B0F;
+    background: rgba(228,155,15,0.06);
+  }
+
+  /* CSS output */
+  .css-output {
+    padding: 12px 16px;
+    flex: 1;
+  }
+  .css-output-title {
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    color: #4a4a4a;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .css-code {
+    font-size: 7px;
+    color: #5a5a5a;
+    line-height: 1.8;
+    word-break: break-all;
+    background: #0d0d0d;
+    border: 1px solid rgba(255,255,255,0.04);
+    padding: 8px;
+  }
+  .css-code span { color: #E49B0F; }
+</style>
+</head>
+<body>
+
+<div id="map-area">
+  <div id="map"></div>
+</div>
+
+<div id="controls">
+  <div class="ctrl-header">
+    <h1>Map Color Tuning · 色彩调校</h1>
+    <p>实时调整地图色彩，找到与 Bardo<br>深色 UI 最契合的效果</p>
+  </div>
+
+  <!-- Presets -->
+  <div class="presets">
+    <div class="preset-title">Presets · 预设方案</div>
+    <button class="preset-btn" onclick="applyPreset('original')" id="preset-original">原版水彩 · Original</button>
+    <button class="preset-btn active" onclick="applyPreset('bardo')" id="preset-bardo">▶ Bardo Dark · 暗金推荐</button>
+    <button class="preset-btn" onclick="applyPreset('midnight')" id="preset-midnight">深夜档案 · Midnight</button>
+    <button class="preset-btn" onclick="applyPreset('aged')" id="preset-aged">做旧羊皮 · Aged Parchment</button>
+    <button class="preset-btn" onclick="applyPreset('ink')" id="preset-ink">水墨淡彩 · Ink Wash</button>
+  </div>
+
+  <!-- Watercolor layer controls -->
+  <div class="ctrl-section">
+    <div class="ctrl-section-title">底图 · Watercolor Base</div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">亮度</span>
+      <input type="range" id="wc-brightness" min="0.2" max="1.2" step="0.01" value="0.68" oninput="updateFilter()"/>
+      <span class="ctrl-val" id="wc-brightness-val">0.68</span>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">对比度</span>
+      <input type="range" id="wc-contrast" min="0.5" max="2" step="0.01" value="1.15" oninput="updateFilter()"/>
+      <span class="ctrl-val" id="wc-contrast-val">1.15</span>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">饱和度</span>
+      <input type="range" id="wc-saturate" min="0" max="2" step="0.01" value="0.75" oninput="updateFilter()"/>
+      <span class="ctrl-val" id="wc-saturate-val">0.75</span>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">暖调/褪色</span>
+      <input type="range" id="wc-sepia" min="0" max="1" step="0.01" value="0.25" oninput="updateFilter()"/>
+      <span class="ctrl-val" id="wc-sepia-val">0.25</span>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">色相偏移</span>
+      <input type="range" id="wc-hue" min="-60" max="60" step="1" value="0" oninput="updateFilter()"/>
+      <span class="ctrl-val" id="wc-hue-val">0°</span>
+    </div>
+  </div>
+
+  <!-- Hillshade overlay controls -->
+  <div class="ctrl-section">
+    <div class="ctrl-section-title">山影叠加 · Hillshade Overlay</div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">强度</span>
+      <input type="range" id="hs-opacity" min="0" max="0.8" step="0.01" value="0.38" oninput="updateFilter()"/>
+      <span class="ctrl-val" id="hs-opacity-val">0.38</span>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">混合模式</span>
+      <select id="hs-blend" onchange="updateFilter()">
+        <option value="normal">Normal</option>
+        <option value="multiply" selected>Multiply ★</option>
+        <option value="overlay">Overlay</option>
+        <option value="soft-light">Soft Light</option>
+        <option value="hard-light">Hard Light</option>
+        <option value="burn">Color Burn</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- CSS output -->
+  <div class="css-output">
+    <div class="css-output-title">生成代码</div>
+    <div class="css-code" id="css-output">loading…</div>
+  </div>
+</div>
+
+<script>
+const CENTER = [31, 89], ZOOM = 5;
+
+// ── Map setup ──────────────────────────────────────────────────
+var map = L.map('map', {
+  center: CENTER, zoom: ZOOM,
+  zoomControl: false, attributionControl: false
+});
+
+var wcLayer = L.tileLayer(
+  'https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.jpg',
+  { minZoom: 1, maxZoom: 16 }
+);
+wcLayer.addTo(map);
+
+var hsLayer = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',
+  { maxZoom: 15, opacity: 0.38 }
+);
+hsLayer.addTo(map);
+
+// ── Filter application ─────────────────────────────────────────
+function updateFilter() {
+  var br  = parseFloat(document.getElementById('wc-brightness').value);
+  var co  = parseFloat(document.getElementById('wc-contrast').value);
+  var sa  = parseFloat(document.getElementById('wc-saturate').value);
+  var se  = parseFloat(document.getElementById('wc-sepia').value);
+  var hu  = parseFloat(document.getElementById('wc-hue').value);
+  var hso = parseFloat(document.getElementById('hs-opacity').value);
+  var hsb = document.getElementById('hs-blend').value;
+
+  // update display values
+  document.getElementById('wc-brightness-val').textContent = br.toFixed(2);
+  document.getElementById('wc-contrast-val').textContent   = co.toFixed(2);
+  document.getElementById('wc-saturate-val').textContent   = sa.toFixed(2);
+  document.getElementById('wc-sepia-val').textContent      = se.toFixed(2);
+  document.getElementById('wc-hue-val').textContent        = hu + '°';
+  document.getElementById('hs-opacity-val').textContent    = hso.toFixed(2);
+
+  // apply CSS filter to watercolor tile pane
+  var wcPane = map.getPanes().tilePane;
+  // find the first tile layer's pane (the watercolor one)
+  wcLayer.getContainer().style.filter =
+    `brightness(${br}) contrast(${co}) saturate(${sa}) sepia(${se}) hue-rotate(${hu}deg)`;
+
+  // apply opacity + blend mode to hillshade layer container
+  var hsContainer = hsLayer.getContainer();
+  hsContainer.style.opacity = hso;
+  hsContainer.style.mixBlendMode = hsb;
+
+  // update CSS output
+  document.getElementById('css-output').innerHTML =
+    '<span>/* globals.css — LiminalMap tile pane */</span>\n' +
+    '.leaflet-tile-pane {\n' +
+    '  filter: brightness(' + br + ')\n' +
+    '          contrast(' + co + ')\n' +
+    '          saturate(' + sa + ')\n' +
+    '          sepia(' + se + ')\n' +
+    '          hue-rotate(' + hu + 'deg);\n' +
+    '}\n\n' +
+    '<span>/* hillshade overlay layer */</span>\n' +
+    '.hillshade-layer {\n' +
+    '  opacity: ' + hso + ';\n' +
+    '  mix-blend-mode: ' + hsb + ';\n' +
+    '}';
+}
+
+// ── Presets ────────────────────────────────────────────────────
+var presets = {
+  original:  { br:1.0,  co:1.0,  sa:1.0,  se:0.0,  hu:0,   hso:0.35, hsb:'normal'    },
+  bardo:     { br:0.68, co:1.15, sa:0.75, se:0.25, hu:0,   hso:0.38, hsb:'multiply'  },
+  midnight:  { br:0.45, co:1.3,  sa:0.4,  se:0.5,  hu:0,   hso:0.5,  hsb:'multiply'  },
+  aged:      { br:0.78, co:1.1,  sa:0.5,  se:0.6,  hu:8,   hso:0.3,  hsb:'multiply'  },
+  ink:       { br:0.82, co:1.2,  sa:0.2,  se:0.15, hu:-5,  hso:0.45, hsb:'soft-light'},
+};
+
+function applyPreset(name) {
+  var p = presets[name];
+  document.getElementById('wc-brightness').value = p.br;
+  document.getElementById('wc-contrast').value   = p.co;
+  document.getElementById('wc-saturate').value   = p.sa;
+  document.getElementById('wc-sepia').value       = p.se;
+  document.getElementById('wc-hue').value         = p.hu;
+  document.getElementById('hs-opacity').value    = p.hso;
+  document.getElementById('hs-blend').value      = p.hsb;
+
+  // active state
+  ['original','bardo','midnight','aged','ink'].forEach(function(k) {
+    document.getElementById('preset-' + k).classList.toggle('active', k === name);
+  });
+  updateFilter();
+}
+
+// init
+updateFilter();
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Test OVR Loading</title>
+  <script src="https://cdn.jsdelivr.net/npm/geotiff@2.0.7/dist-browser/geotiff.js"></script>
+</head>
+<body>
+  <h1>Testing OVR File Loading</h1>
+  <div id="status">Loading...</div>
+  <pre id="output"></pre>
+
+  <script>
+    const output = document.getElementById('output');
+    const status = document.getElementById('status');
+
+    async function testOVR() {
+      try {
+        status.textContent = 'Loading OVR file...';
+        output.textContent += 'Step 1: Loading /tibet_dem.ovr\n';
+
+        const tiff = await GeoTIFF.fromUrl('/tibet_dem.ovr');
+        output.textContent += 'Step 2: OVR file loaded successfully\n';
+
+        const imageCount = await tiff.getImageCount();
+        output.textContent += `Step 3: Image count: ${imageCount}\n`;
+
+        output.textContent += '\nReading level 5...\n';
+        const image = await tiff.getImage(5);
+
+        const width = image.getWidth();
+        const height = image.getHeight();
+        output.textContent += `Dimensions: ${width} x ${height}\n`;
+
+        // OVR文件没有仿射变换信息,使用已知的西藏边界
+        const bbox = [78, 27, 99, 36.5];
+        output.textContent += `BBox (Tibet): ${JSON.stringify(bbox)}\n`;
+
+        output.textContent += '\nReading raster data...\n';
+        const rasters = await image.readRasters();
+        const data = rasters[0];
+
+        output.textContent += `Data length: ${data.length}\n`;
+        output.textContent += `Data type: ${data.constructor.name}\n`;
+        output.textContent += `First 10 values: ${Array.from(data.slice(0, 10))}\n`;
+
+        // Calculate min/max
+        let min = Infinity, max = -Infinity;
+        for (let i = 0; i < data.length; i++) {
+          if (data[i] > -9999 && data[i] < 10000) {
+            if (data[i] < min) min = data[i];
+            if (data[i] > max) max = data[i];
+          }
+        }
+        output.textContent += `\nElevation range: ${min.toFixed(1)}m - ${max.toFixed(1)}m\n`;
+
+        status.textContent = '✅ Success! OVR file loaded correctly.';
+        status.style.color = 'green';
+
+      } catch (err) {
+        status.textContent = '❌ Error loading OVR file';
+        status.style.color = 'red';
+        output.textContent += `\nError: ${err.message}\n${err.stack}`;
+        console.error(err);
+      }
+    }
+
+    testOVR();
+  </script>
+</body>
+</html>

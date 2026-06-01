@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Demo A · MapLibre 3D Terrain</title>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #080808; font-family: 'JetBrains Mono', monospace; }
+  #map { width: 100vw; height: 100vh; }
+  .label {
+    position: fixed; top: 16px; left: 16px; z-index: 100;
+    background: rgba(8,8,8,0.82);
+    border: 1px solid rgba(228,155,15,0.25);
+    padding: 10px 14px;
+    color: #E49B0F;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .label span { color: #4a4a4a; display: block; margin-top: 3px; font-size: 8px; }
+  .hint {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(8,8,8,0.75);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 6px 12px;
+    color: #4a4a4a;
+    font-size: 8px;
+    letter-spacing: 0.12em;
+    z-index: 100;
+  }
+  .exag-control {
+    position: fixed; top: 16px; right: 16px; z-index: 100;
+    background: rgba(8,8,8,0.82);
+    border: 1px solid rgba(228,155,15,0.15);
+    padding: 10px 14px;
+    display: flex; flex-direction: column; gap: 6px;
+    min-width: 180px;
+  }
+  .exag-control label { font-size: 8px; color: #4a4a4a; letter-spacing: 0.15em; text-transform: uppercase; }
+  .exag-control input { accent-color: #E49B0F; width: 100%; }
+  .exag-control span { font-size: 9px; color: #E49B0F; text-align: right; }
+</style>
+</head>
+<body>
+<div class="label">
+  DEMO A · MapLibre 3D Terrain
+  <span>Watercolor + Hillshade + AWS Terrarium DEM · Tibet 31°N 89°E</span>
+</div>
+
+<div class="exag-control">
+  <label>地形夸张度 Exaggeration</label>
+  <input type="range" id="exag" min="1" max="4" step="0.1" value="2.2" oninput="setExag(this.value)"/>
+  <span id="exag-val">2.2×</span>
+</div>
+
+<div class="hint">右键拖动 / Ctrl+拖动 · 倾斜视角查看 3D 地形</div>
+
+<div id="map"></div>
+
+<script>
+var map = new maplibregl.Map({
+  container: 'map',
+  style: {
+    version: 8,
+    sources: {
+      watercolor: {
+        type: 'raster',
+        tiles: ['https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.jpg'],
+        tileSize: 256,
+        minzoom: 1,
+        maxzoom: 16,
+        attribution: '© Stadia Maps © Stamen Design'
+      },
+      hillshade: {
+        type: 'raster',
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}'],
+        tileSize: 256,
+        maxzoom: 15,
+        attribution: '© ESRI'
+      },
+      dem: {
+        type: 'raster-dem',
+        encoding: 'terrarium',
+        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        maxzoom: 12
+      }
+    },
+    layers: [
+      {
+        id: 'watercolor-layer',
+        type: 'raster',
+        source: 'watercolor',
+        paint: {
+          'raster-brightness-min': 0,
+          'raster-brightness-max': 0.72,
+          'raster-contrast': 0.15,
+          'raster-saturation': -0.25,
+          'raster-opacity': 1
+        }
+      },
+      {
+        id: 'hillshade-layer',
+        type: 'raster',
+        source: 'hillshade',
+        paint: {
+          'raster-opacity': 0.38
+        }
+      }
+    ],
+    terrain: {
+      source: 'dem',
+      exaggeration: 2.2
+    },
+    sky: {
+      'sky-color': '#1a1a1a',
+      'sky-horizon-blend': 0.5,
+      'horizon-color': '#2a1f0a',
+      'horizon-fog-blend': 0.5,
+      'fog-color': '#080808',
+      'fog-ground-blend': 0.5
+    }
+  },
+  center: [88, 29.5],
+  zoom: 6,
+  pitch: 52,
+  bearing: -18,
+  maxPitch: 85,
+  antialias: true
+});
+
+map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+
+function setExag(val) {
+  document.getElementById('exag-val').textContent = parseFloat(val).toFixed(1) + '×';
+  map.setTerrain({ source: 'dem', exaggeration: parseFloat(val) });
+}
+
+// Add site markers for sacred sites
+map.on('load', function() {
+  var sites = [
+    { name: 'KAILASH', coord: [81.31, 31.07] },
+    { name: 'LHASA',   coord: [91.11, 29.65] },
+    { name: 'NAMTSO',  coord: [90.56, 30.70] },
+    { name: 'SHIGATSE',coord: [88.88, 29.27] },
+  ];
+  sites.forEach(function(s) {
+    var el = document.createElement('div');
+    el.style.cssText = 'width:6px;height:6px;border-radius:50%;background:#E49B0F;box-shadow:0 0 10px #E49B0F;cursor:pointer;';
+    new maplibregl.Marker({ element: el })
+      .setLngLat(s.coord)
+      .setPopup(new maplibregl.Popup({ closeButton: false, className: 'bardo-popup' })
+        .setHTML('<span style="font-family:monospace;font-size:10px;color:#E49B0F;letter-spacing:0.15em">' + s.name + '</span>'))
+      .addTo(map);
+  });
+});
+</script>
+</body>
+</html>

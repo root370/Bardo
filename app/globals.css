@@ -1,26 +1,560 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ═══════════════════════════════════════════════════
+   BARDO / 渡界 — DESIGN SYSTEM
+   Transition Archive: Liminal Aesthetic Tokens
+   ═══════════════════════════════════════════════════ */
+
+@theme {
+  /* Color Palette — OKLCH for perceptual uniformity */
+  /* Backgrounds — tinted toward gold for warmth */
+  --color-bardo-void: oklch(0% 0.008 45);
+  --color-bardo-obsidian: oklch(8% 0.008 45);
+  --color-bardo-deep: oklch(12% 0.008 45);
+  --color-bardo-surface: oklch(16% 0.008 45);
+  --color-bardo-border: oklch(22% 0.006 45);
+
+  /* Text colors — warm neutrals */
+  --color-bardo-parchment: oklch(78% 0.04 65);
+  --color-bardo-parchment-dim: oklch(58% 0.03 65);
+  --color-bardo-white: oklch(94% 0.02 65);
+  --color-bardo-grey: oklch(42% 0.01 45);
+  --color-bardo-grey-dark: oklch(28% 0.01 45);
+
+  /* Gold accent — primary brand color */
+  --color-bardo-gold: oklch(68% 0.15 75);
+  --color-bardo-gold-bright: oklch(72% 0.16 75);
+  --color-bardo-gold-dim: oklch(52% 0.12 75);
+  --color-bardo-gold-faint: oklch(68% 0.15 75 / 0.1);
+  --color-bardo-gold-glow: oklch(68% 0.15 75 / 0.25);
+
+  /* Cinnabar red — secondary accent */
+  --color-bardo-cinnabar: oklch(35% 0.15 25);
+  --color-bardo-cinnabar-dim: oklch(25% 0.12 25);
+
+  /* Prayer Flag Colors (structural markers) */
+  --color-flag-blue: oklch(42% 0.12 250);
+  --color-flag-white: oklch(94% 0.02 65);
+  --color-flag-red: oklch(35% 0.15 25);
+  --color-flag-green: oklch(38% 0.10 145);
+  --color-flag-yellow: oklch(68% 0.15 75);
+
+  /* Typography */
+  --font-serif: "Noto Serif SC", "Noto Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", "Courier New", monospace;
+  --font-tibetan: "Tibetan Machine Uni", "Noto Sans Tibetan", system-ui, serif;
+
+  /* Timing functions */
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ── Global Reset ─────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--color-bardo-void);
+  color: var(--color-bardo-parchment);
+  font-family: var(--font-mono);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Leaflet Map Filter ───────────────────────────── */
+.leaflet-tile-pane {
+  filter: grayscale(1) contrast(1.5) brightness(0.55);
+}
+
+.leaflet-container {
+  background: var(--color-bardo-void);
+}
+
+/* ── Grain overlay ────────────────────────────────── */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 128px;
+  mix-blend-mode: overlay;
+  z-index: 1;
+}
+
+/* Hide default Leaflet controls */
+.leaflet-control-container {
+  display: none;
+}
+
+/* ── Qinggreen Terrain Map ───────────────────────── */
+.qinggreen-terrain-map .maplibregl-control-container,
+.qinggreen-terrain-map .maplibregl-ctrl,
+.qinggreen-terrain-map .maplibregl-ctrl-attrib,
+.qinggreen-terrain-map .maplibregl-ctrl-logo,
+.qinggreen-terrain-map .maplibregl-ctrl-bottom-left,
+.qinggreen-terrain-map .maplibregl-ctrl-bottom-right,
+.qinggreen-terrain-map .maplibregl-ctrl-top-left,
+.qinggreen-terrain-map .maplibregl-ctrl-top-right,
+.qinggreen-terrain-map [class*="maplibregl-ctrl"],
+.qinggreen-terrain-map .mapboxgl-control-container,
+.qinggreen-terrain-map .mapboxgl-ctrl,
+.qinggreen-terrain-map .mapboxgl-ctrl-attrib,
+.qinggreen-terrain-map .mapboxgl-ctrl-logo,
+.qinggreen-terrain-map .mapboxgl-ctrl-bottom-left,
+.qinggreen-terrain-map .mapboxgl-ctrl-bottom-right,
+.qinggreen-terrain-map .mapboxgl-ctrl-top-left,
+.qinggreen-terrain-map .mapboxgl-ctrl-top-right,
+.qinggreen-terrain-map [class*="mapboxgl-ctrl"] {
+  display: none !important;
+}
+
+.qinggreen-terrain-map canvas {
+  outline: none;
+}
+
+.qinggreen-site-marker {
+  width: 14px;
+  height: 14px;
+  border: 1px solid oklch(68% 0.15 75 / 0.76);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 36% 34%, oklch(94% 0.03 82 / 0.96) 0%, oklch(72% 0.16 75 / 0.92) 42%, oklch(38% 0.11 65 / 0.94) 100%);
+  box-shadow:
+    0 0 12px oklch(68% 0.15 75 / 0.38),
+    inset 0 0 0 1px oklch(94% 0.03 82 / 0.24);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 180ms var(--ease-out-quart),
+              border-color 180ms ease,
+              box-shadow 180ms ease;
+}
+
+.qinggreen-site-marker:hover,
+.qinggreen-site-marker[data-active="true"] {
+  transform: scale(1.42);
+  border-color: oklch(86% 0.08 82 / 0.96);
+  box-shadow:
+    0 0 18px oklch(68% 0.15 75 / 0.58),
+    0 0 34px oklch(84% 0.11 84 / 0.28),
+    inset 0 0 0 1px oklch(96% 0.025 82 / 0.42);
+}
+
+.qinggreen-site-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transform: translateY(-6px);
+}
+
+.qinggreen-site-label {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: oklch(20% 0.02 75 / 0.66);
+  border: 1px solid oklch(68% 0.15 75 / 0.25);
+  color: oklch(90% 0.03 80 / 0.92);
+  font-family: var(--font-serif);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transition: all 160ms ease;
+}
+
+.qinggreen-site-label[data-active="true"] {
+  background: oklch(68% 0.15 75 / 0.24);
+  border-color: oklch(68% 0.15 75 / 0.6);
+  color: oklch(96% 0.025 82);
+}
+
+.qinggreen-map-paper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.74' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 260px 260px;
+  mix-blend-mode: multiply;
+  opacity: 0.075;
+  z-index: 2;
+}
+
+.qinggreen-map-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 72% 66% at center, transparent 0%, transparent 44%, oklch(24% 0.04 82 / 0.22) 74%, oklch(15% 0.04 82 / 0.46) 100%),
+    linear-gradient(180deg, oklch(82% 0.07 86 / 0.08) 0%, transparent 28%, oklch(18% 0.05 190 / 0.12) 100%);
+  z-index: 3;
+}
+
+/* ── Custom Lotus Marker ──────────────────────────── */
+.lotus-marker-container {
+  cursor: pointer;
+  transition: transform 0.35s var(--ease-out-quart),
+              opacity 0.25s ease,
+              filter 0.3s ease;
+  will-change: transform;
+}
+
+.lotus-marker-container:hover {
+  transform: scale(1.35);
+  filter: drop-shadow(0 0 8px var(--color-bardo-gold-glow));
+}
+
+.lotus-marker-container.active {
+  transform: scale(1.45);
+  filter: drop-shadow(0 0 12px var(--color-bardo-gold));
+}
+
+/* ── Typography ───────────────────────────────────── */
+.font-serif { font-family: var(--font-serif); }
+.font-mono  { font-family: var(--font-mono); }
+.font-tibetan { font-family: var(--font-tibetan); }
+
+/* ── Scrollbar ────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 2px;
+  height: 2px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bardo-void);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-bardo-gold-faint);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-bardo-gold-glow);
+}
+
+/* ── Animations ───────────────────────────────────── */
+@keyframes bardo-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bardo-slide-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+@keyframes bardo-glow-pulse {
+  0%, 100% { opacity: 0.35; }
+  50%       { opacity: 0.75; }
+}
+
+@keyframes bardo-scanline {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 100vh; }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+.animate-fade-in  { animation: bardo-fade-in 0.6s var(--ease-out-quart) forwards; }
+.animate-slide-in { animation: bardo-slide-in 0.5s var(--ease-out-expo) forwards; }
+.animate-glow     { animation: bardo-glow-pulse 3.5s ease-in-out infinite; }
+.animate-spin-slow { animation: spin-slow 20s linear infinite; }
+.animate-shimmer  { animation: shimmer 2.5s linear infinite; }
+
+/* ── Hairline Borders ─────────────────────────────── */
+.border-hairline       { border: 1px solid rgba(255,255,255,0.05); }
+.border-hairline-gold  { border: 1px solid rgba(228,155,15,0.15); }
+.border-hairline-top   { border-top: 1px solid rgba(255,255,255,0.05); }
+.border-hairline-bottom{ border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+/* ── Vignette Overlay ─────────────────────────────── */
+/* 大光圈暗角：中心纯透，四边压至纯黑，模拟单反镜头散景 */
+.vignette::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 72% 62% at center,
+    transparent 0%,
+    transparent 28%,
+    rgba(0,0,0,0.40) 52%,
+    rgba(0,0,0,0.82) 74%,
+    rgba(0,0,0,0.96) 88%,
+    rgba(0,0,0,1.00) 100%
+  );
+}
+
+/* ── Scanline Effect ──────────────────────────────── */
+.scanlines {
+  position: relative;
+}
+.scanlines::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+}
+
+/* ── Site Nav Buttons ─────────────────────────────── */
+.site-nav-btn {
+  transition: background 0.15s ease;
+}
+.site-nav-btn:hover {
+  background: rgba(228,155,15,0.05) !important;
+}
+.site-nav-btn:hover .site-nav-cn {
+  color: #8a7d62 !important;
+}
+.site-nav-btn:hover .site-nav-en {
+  color: #4a4a4a !important;
+}
+
+/* ── Pillar Tabs ──────────────────────────────────── */
+.pillar-tab:hover {
+  background: rgba(255,255,255,0.025) !important;
+}
+.pillar-tab:hover .pillar-tab-cn {
+  color: #5a5a5a !important;
+}
+.pillar-tab:hover .pillar-tab-en {
+  color: #3a3a3a !important;
+}
+
+/* ── Panel Styles ─────────────────────────────────── */
+.panel-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0.025;
+  mix-blend-mode: screen;
+}
+
+.pillar-content {
+  animation: bardo-fade-in 0.35s ease forwards;
+}
+
+/* ── Gold Accent Line ─────────────────────────────── */
+.accent-line {
+  width: 24px;
+  height: 1px;
+  background: #E49B0F;
+  opacity: 0.6;
+}
+
+/* ── Triple Label ─────────────────────────────────── */
+.triple-label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  pointer-events: none;
+}
+
+/* ── Map Label Popup ──────────────────────────────── */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #080808 !important;
+  border: 1px solid rgba(228,155,15,0.2) !important;
+  border-radius: 0 !important;
+  color: #D3C4A5 !important;
+  box-shadow: none !important;
+}
+
+.leaflet-popup-content {
+  margin: 0 !important;
+}
+
+/* ── MapLibre Popup ───────────────────────────────── */
+.bardo-maplibre-popup .maplibregl-popup-content {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.bardo-maplibre-popup .maplibregl-popup-tip {
+  display: none !important;
+}
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-logo { display: none !important; }
+.maplibregl-ctrl-compass,
+.mapboxgl-ctrl-compass,
+.maplibregl-ctrl-bottom-left,
+.mapboxgl-ctrl-bottom-left {
+  display: none !important;
+}
+
+/* ── Permanent Label Styles ───────────────────────── */
+.bardo-permanent-label .maplibregl-popup-content {
+  background: rgba(8, 8, 8, 0.85) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(228, 155, 15, 0.3) !important;
+  padding: 6px 10px !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.6),
+              0 0 20px rgba(228, 155, 15, 0.15) !important;
+  transition: all 0.3s var(--ease-out-quart);
+}
+
+.bardo-permanent-label .maplibregl-popup-tip {
+  border-top-color: rgba(8, 8, 8, 0.85) !important;
+}
+
+.bardo-permanent-label.active .maplibregl-popup-content {
+  background: rgba(228, 155, 15, 0.15) !important;
+  border-color: rgba(228, 155, 15, 0.6) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8),
+              0 0 30px rgba(228, 155, 15, 0.4) !important;
+}
+
+.bardo-permanent-label .triple-label {
+  gap: 2px;
+}
+
+.bardo-permanent-label .triple-label > * {
+  transition: color 0.3s ease, transform 0.3s var(--ease-out-quart);
+}
+
+.bardo-permanent-label.active .triple-label > * {
+  color: var(--color-bardo-gold-bright) !important;
+}
+
+/* ── Coordinate Pulse ─────────────────────────────── */
+@keyframes coord-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+.coord-blink { animation: coord-blink 2s ease-in-out infinite; }
+
+/* ── Focus Visible ────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-bardo-gold-glow);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-bardo-gold);
+  outline-offset: 2px;
+}
+
+/* ── Reduced Motion ───────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-in,
+  .animate-glow,
+  .animate-spin-slow,
+  .coord-blink {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ── Responsive Design ────────────────────────────── */
+@media (max-width: 1024px) {
+  /* Tablet: panel takes more space */
+  .decoding-panel {
+    width: 75% !important;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Mobile: panel full screen */
+  .decoding-panel {
+    width: 100% !important;
+  }
+
+  /* Header stacks vertically */
+  .bardo-header {
+    flex-direction: column !important;
+    height: auto !important;
+    padding: 12px 16px !important;
+  }
+
+  .bardo-header > * {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  /* Site nav scrolls horizontally */
+  .site-nav-container {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Adjust map padding for stacked header */
+  .map-container {
+    padding-top: 120px !important;
+  }
+
+  /* Smaller text on mobile */
+  .ambient-hint {
+    font-size: 7px !important;
+  }
+
+  /* Hide coordinate readout on small screens */
+  .coord-readout {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Extra small screens */
+  .pillar-tab span {
+    font-size: 9px !important;
+  }
+
+  .site-nav-btn span {
+    font-size: 9px !important;
+  }
+}
+
+/* ── Touch Device Optimizations ───────────────────── */
+@media (hover: none) and (pointer: coarse) {
+  /* Larger touch targets */
+  .site-nav-btn,
+  .pillar-tab,
+  button {
+    min-height: 44px;
+  }
+
+  /* Remove hover effects on touch devices */
+  .site-nav-btn:hover,
+  .pillar-tab:hover {
+    background: transparent !important;
+  }
+
+  /* Enhance active states instead */
+  .site-nav-btn:active,
+  .pillar-tab:active {
+    transform: scale(0.97);
+  }
 }
